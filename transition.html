@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Career Compass AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:    #0a0b0f;
+  --gold:  #c9a84c;
+  --gold-lt: #f0cc7a;
+  --text:  #eeeae0;
+  --text2: #9a9585;
+  --text3: #5e5a52;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans:  'DM Sans', sans-serif;
+}
+
+html, body {
+  height: 100%; overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+}
+
+/* ── GRID ── */
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* ── CORNER ACCENTS ── */
+.corner { position: fixed; z-index: 2; pointer-events: none; }
+.corner-tl { top: 28px; left: 28px; border-top: 1px solid rgba(201,168,76,0.25); border-left: 1px solid rgba(201,168,76,0.25); width: 40px; height: 40px; }
+.corner-br { bottom: 28px; right: 28px; border-bottom: 1px solid rgba(201,168,76,0.25); border-right: 1px solid rgba(201,168,76,0.25); width: 40px; height: 40px; }
+
+/* ── LOGO ── */
+.logo {
+  position: fixed; top: 28px; left: 50%; transform: translateX(-50%);
+  z-index: 10; display: flex; align-items: center; gap: 8px;
+  font-family: var(--serif); font-size: 16px; color: var(--text2);
+  opacity: 0; animation: fadeIn 0.6s 0.2s ease forwards;
+}
+.logo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgba(201,168,76,0.5); }
+
+/* ── MAIN STAGE ── */
+.stage {
+  position: fixed; inset: 0; z-index: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0;
+}
+
+/* ── WORD ── */
+.word-wrap {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: nowrap; gap: 0;
+  width: 100%; padding: 0 5vw;
+  overflow: hidden;
+}
+
+.char-cell {
+  position: relative;
+  overflow: hidden;
+  /* width determined by JS */
+}
+
+/* the actual letter */
+.char-main {
+  display: block;
+  font-family: var(--serif);
+  font-size: clamp(14vw, 18vw, 22vw);
+  font-weight: 400;
+  line-height: 0.9;
+  color: var(--text);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  user-select: none;
+  /* starts invisible, JS reveals */
+  opacity: 0;
+}
+
+/* shutter slices — three bands that fly across */
+.shutter {
+  position: absolute; inset: 0;
+  font-family: var(--serif);
+  font-size: clamp(14vw, 18vw, 22vw);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+}
+
+/* ── SUBTITLE ── */
+.subtitle {
+  font-size: clamp(11px, 1.5vw, 14px);
+  color: var(--text3);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-family: var(--sans);
+  margin-top: clamp(24px, 4vw, 48px);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.subtitle.show { opacity: 1; transform: translateY(0); }
+
+/* ── CTA BUTTON ── */
+.cta-wrap {
+  position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%);
+  z-index: 10;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  opacity: 0; transition: opacity 0.5s ease;
+}
+.cta-wrap.show { opacity: 1; }
+
+.cta-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--gold);
+  color: #0a0b0f;
+  border: none; border-radius: 99px;
+  padding: 14px 32px;
+  font-size: 14px; font-weight: 600; font-family: var(--sans);
+  cursor: pointer; text-decoration: none;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 12px 40px rgba(201,168,76,0.25);
+}
+.cta-btn:hover { background: var(--gold-lt); transform: translateY(-2px); box-shadow: 0 18px 50px rgba(201,168,76,0.32); }
+.cta-btn svg { transition: transform 0.2s; }
+.cta-btn:hover svg { transform: translateX(3px); }
+
+.cta-hint { font-size: 11px; color: var(--text3); letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* ── PROGRESS BAR ── */
+.progress-bar-wrap {
+  position: fixed; bottom: 0; left: 0; right: 0; height: 2px;
+  background: rgba(255,255,255,0.05); z-index: 20;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-lt));
+  width: 0%; transition: width 0.15s linear;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn { to { opacity: 1; } }
+
+/* gold glow radial behind word */
+.glow-behind {
+  position: fixed; top: 50%; left: 50%;
+  transform: translate(-50%, -55%);
+  width: 80vw; height: 60vh;
+  background: radial-gradient(ellipse, rgba(201,168,76,0.06) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+  opacity: 0; transition: opacity 1s ease;
+}
+.glow-behind.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="glow-behind" id="glow"></div>
+
+<!-- corner accents -->
+<div class="corner corner-tl"></div>
+<div class="corner corner-br"></div>
+
+<!-- logo -->
+<div class="logo">
+  <div class="logo-dot"></div>
+  Career <em style="font-style:italic;color:var(--gold);margin:0 3px;">Compass</em> AI
+</div>
+
+<!-- main stage -->
+<div class="stage">
+  <div class="word-wrap" id="word-wrap"></div>
+  <div class="subtitle" id="subtitle">Your future starts here</div>
+</div>
+
+<!-- progress bar -->
+<div class="progress-bar-wrap">
+  <div class="progress-bar-fill" id="progress-bar"></div>
+</div>
+
+<script>
+// ── CONFIG ──
+const WORD = "DISCOVER";
+
+// Shutter colors per slice
+const SLICE_COLORS = [
+  'rgba(201,168,76,0.85)',   // gold — top
+  'rgba(238,234,224,0.6)',   // cream — mid
+  'rgba(201,168,76,0.85)',   // gold — bottom
+];
+const SLICE_CLIPS = [
+  'polygon(0 0,   100% 0,   100% 33%,  0 33%)',
+  'polygon(0 33%, 100% 33%, 100% 66%,  0 66%)',
+  'polygon(0 66%, 100% 66%, 100% 100%, 0 100%)',
+];
+const SLICE_DIRS = [-1, 1, -1]; // -1 = left-to-right, 1 = right-to-left
+
+// ── BUILD CHARS ──
+const wrap = document.getElementById('word-wrap');
+const chars = WORD.split('');
+
+chars.forEach((ch, i) => {
+  const cell = document.createElement('div');
+  cell.className = 'char-cell';
+
+  // Main letter
+  const main = document.createElement('span');
+  main.className = 'char-main';
+  main.id = `char-main-${i}`;
+  main.textContent = ch;
+  cell.appendChild(main);
+
+  // 3 shutter slices
+  SLICE_COLORS.forEach((color, si) => {
+    const s = document.createElement('span');
+    s.className = 'shutter';
+    s.id = `shutter-${i}-${si}`;
+    s.style.color = color;
+    s.style.clipPath = SLICE_CLIPS[si];
+    s.textContent = ch;
+    cell.appendChild(s);
+  });
+
+  wrap.appendChild(cell);
+});
+
+// ── ANIMATE ──
+const CHAR_DELAY   = 60;   // ms between each char starting
+const SHUTTER_DUR  = 500;  // ms for each shutter to cross
+const REVEAL_DELAY = 200;  // ms after shutters finish to show main letter
+
+let totalDone = 0;
+let animDone  = false;
+
+function animateChar(i) {
+  const main = document.getElementById(`char-main-${i}`);
+
+  SLICE_COLORS.forEach((_, si) => {
+    const s = document.getElementById(`shutter-${i}-${si}`);
+    const dir = SLICE_DIRS[si];
+    const sliceDelay = si * 60; // slight stagger between slices
+
+    // Position: start off-screen, slide across
+    const startX = dir === -1 ? '-105%' : '105%';
+    const endX   = dir === -1 ? '105%' : '-105%';
+
+    s.style.transform = `translateX(${startX})`;
+    s.style.opacity   = '1';
+    s.style.transition = 'none';
+
+    setTimeout(() => {
+      s.style.transition = `transform ${SHUTTER_DUR}ms cubic-bezier(0.77,0,0.18,1), opacity 80ms ${SHUTTER_DUR - 80}ms ease`;
+      s.style.transform   = `translateX(${endX})`;
+      s.style.opacity     = '0';
+    }, sliceDelay + 10);
+  });
+
+  // Reveal main letter slightly after shutters start moving
+  setTimeout(() => {
+    main.style.transition = 'opacity 0.25s ease';
+    main.style.opacity    = '1';
+  }, REVEAL_DELAY);
+
+  // Track completion
+  const lastSliceDone = SLICE_COLORS.length * 60 + SHUTTER_DUR;
+  setTimeout(() => {
+    totalDone++;
+    if (totalDone === chars.length && !animDone) {
+      animDone = true;
+      onAllDone();
+    }
+  }, lastSliceDone);
+}
+
+function runAnimation() {
+  totalDone = 0; animDone = false;
+  // Reset all
+  chars.forEach((_, i) => {
+    const main = document.getElementById(`char-main-${i}`);
+    main.style.opacity = '0';
+    main.style.transition = 'none';
+    SLICE_COLORS.forEach((__, si) => {
+      const s = document.getElementById(`shutter-${i}-${si}`);
+      s.style.opacity = '0';
+      s.style.transform = 'none';
+      s.style.transition = 'none';
+    });
+  });
+
+  // Stagger chars
+  chars.forEach((_, i) => {
+    setTimeout(() => animateChar(i), i * CHAR_DELAY);
+  });
+}
+
+function onAllDone() {
+  // Show glow, subtitle, cta
+  document.getElementById('glow').classList.add('show');
+  setTimeout(() => {
+    document.getElementById('subtitle').classList.add('show');
+  }, 200);
+}
+
+// ── PROGRESS BAR while animating ──
+const progressBar = document.getElementById('progress-bar');
+const totalAnimTime = chars.length * CHAR_DELAY + SLICE_COLORS.length * 60 + SHUTTER_DUR + 200;
+let progressStart = null;
+
+function tickProgress(ts) {
+  if (!progressStart) progressStart = ts;
+  const elapsed = ts - progressStart;
+  const pct = Math.min(100, (elapsed / totalAnimTime) * 100);
+  progressBar.style.width = pct + '%';
+  if (pct < 100) requestAnimationFrame(tickProgress);
+  else progressBar.style.width = '100%';
+}
+
+// ── KICK OFF ──
+// Small initial delay so fonts load
+setTimeout(() => {
+  requestAnimationFrame(tickProgress);
+  runAnimation();
+}, 400);
+
+// Auto-advance exactly when the progress bar reaches 100%
+setTimeout(() => {
+  window.location.href = 'index.html';
+}, 400 + totalAnimTime);
+</script>
+</body>
+</html>
